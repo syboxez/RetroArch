@@ -7168,6 +7168,15 @@ int runloop_iterate(void)
    runloop_state_t *runloop_st            = &runloop_state;
    bool vrr_runloop_enable                = settings->bools.vrr_runloop_enable;
    retro_time_t current_time              = cpu_features_get_time_usec();
+
+#ifdef HAVE_MISTER //psakhis
+   if (settings->bools.video_mister_enable)
+   {
+      settings->bools.video_vsync = false;
+      settings->bools.vrr_runloop_enable = true;
+   }
+#endif
+
 #ifdef HAVE_MENU
 #ifdef HAVE_NETWORKING
    bool netplay_is_enabled                = netplay_driver_ctl(RARCH_NETPLAY_CTL_IS_ENABLED, NULL);
@@ -7370,6 +7379,14 @@ int runloop_iterate(void)
    /* Measure the time between core_run() and video_driver_frame() */
    runloop_st->core_run_time = cpu_features_get_time_usec();
 
+#ifdef HAVE_MISTER //psakhis
+   retro_time_t mister_et1 = 0;
+   if (settings->bools.video_mister_enable)
+   {
+      mister_et1 = cpu_features_get_time_usec();
+   }
+#endif
+
    {
 #ifdef HAVE_RUNAHEAD
       bool run_ahead_enabled            = settings->bools.run_ahead_enabled;
@@ -7401,6 +7418,15 @@ int runloop_iterate(void)
     * core_run() or run_ahead() */
    runloop_st->core_runtime_usec += runloop_core_runtime_tick(
          runloop_st, slowmotion_ratio, current_time);
+
+#ifdef HAVE_MISTER //psakhis
+   int mister_dif = 0;
+   if (settings->bools.video_mister_enable)
+   {
+      retro_time_t mister_et2  = cpu_features_get_time_usec();
+      mister_dif = video_mister_sync(mister_et2 - mister_et1);
+   }
+#endif
 
 #ifdef HAVE_CHEEVOS
    if (cheevos_enable)
@@ -7482,6 +7508,14 @@ end:
 #endif
               || (runloop_st->flags & RUNLOOP_FLAG_PAUSED)))
    {
+
+#ifdef HAVE_MISTER //psakhis
+      if (settings->bools.video_mister_enable)
+      {
+         runloop_st->frame_limit_last_time += mister_dif;
+      }
+#endif
+
       const retro_time_t end_frame_time  = cpu_features_get_time_usec();
       const retro_time_t to_sleep_ms     = (
             (  runloop_st->frame_limit_last_time
