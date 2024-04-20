@@ -49,7 +49,7 @@
 #endif
 
 #ifdef HAVE_MISTER //psakhis
-#include "../deps/mister/mister.h"
+#include "gfx_mister.h"
 #endif
 
 #ifdef _WIN32
@@ -4448,13 +4448,6 @@ void video_driver_frame(const void *data, unsigned width,
 #endif
       video_st->flags          &= ~VIDEO_FLAG_CRT_SWITCHING_ACTIVE;
 }
-
-#ifdef HAVE_MISTER //psakhis
-int video_mister_sync(retro_time_t emulationTime)
-{
-	return mister_Sync(emulationTime);
-}
-#endif
 
 static void video_driver_reinit_context(settings_t *settings, int flags)
 {
