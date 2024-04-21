@@ -7184,6 +7184,14 @@ int runloop_iterate(void)
    }
 #endif
 
+#if defined HAVE_MISTER && defined HAVE_CRTSWITCHRES //psakhis
+   if (settings->bools.video_mister_enable)
+   {
+      settings->uints.crt_switch_resolution = 1;
+      settings->uints.crt_switch_resolution_super = 0;
+   }
+#endif
+
 #ifdef HAVE_MENU
 #ifdef HAVE_NETWORKING
    bool netplay_is_enabled                = netplay_driver_ctl(RARCH_NETPLAY_CTL_IS_ENABLED, NULL);
@@ -7498,6 +7506,12 @@ end:
 #endif
               || (runloop_st->flags & RUNLOOP_FLAG_PAUSED)))
    {
+
+#ifdef HAVE_MISTER
+   if (settings->bools.video_mister_enable)
+      runloop_st->frame_limit_last_time += mister_diff_time_raster() / 10;
+#endif
+
       const retro_time_t end_frame_time  = cpu_features_get_time_usec();
       const retro_time_t to_sleep_ms     = (
             (  runloop_st->frame_limit_last_time
@@ -7530,6 +7544,11 @@ end:
    if (     !(input_st->flags & INP_FLAG_NONBLOCKING)
          || (runloop_st->flags & RUNLOOP_FLAG_FASTMOTION))
       video_frame_delay(video_st, settings);
+
+#ifdef HAVE_MISTER
+   if (settings->bools.video_mister_enable && !vrr_runloop_enable && audio_sync)
+      mister_sync();
+#endif
 
    /* Set paused state after x frames */
    if (runloop_st->run_frames_and_pause > 0)
